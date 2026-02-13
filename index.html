@@ -808,7 +808,7 @@
     const hash = window.location.hash.slice(1);
 
     // 1. ?deck=ID → fetch from server + poll
-    const deckId = params.get('deck');
+    const deckId = params.get('deck') || 'be02c55d';
     if (deckId) {
       const ok = await loadDeck(deckId);
       if (ok) {
