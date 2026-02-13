@@ -1,0 +1,248 @@
+{
+  "id": "be02c55d",
+  "title": "AI Lifestyle Club \u2014 The Future of Living, Curated.",
+  "created_at": "2026-02-13T08:26:10.217947+00:00",
+  "updated_at": "2026-02-13T08:26:10.217947+00:00",
+  "columns": [
+    {
+      "theme": "dark",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\ud83d\ude80",
+          "h1": "The Problem",
+          "subtitle": "Everyone talks about AI. Nobody knows how to actually use it."
+        },
+        {
+          "type": "stat",
+          "label": "CONSUMER INTEREST",
+          "value": "87%",
+          "description": "of consumers say they're interested in AI"
+        },
+        {
+          "type": "body",
+          "h2": "The Access Gap",
+          "body": "Only <span class='highlight'>12%</span> use it daily. The gap isn't technology. It's access."
+        }
+      ]
+    },
+    {
+      "theme": "blue",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\u2728",
+          "h1": "Introducing AI Lifestyle Club",
+          "subtitle": "Your personal gateway to the AI-powered life."
+        },
+        {
+          "type": "quote",
+          "text": "Think Apple Store meets Soho House.",
+          "attribution": "- Concept Overview"
+        },
+        {
+          "type": "body",
+          "h2": "Not Just Gadgets",
+          "body": "A membership-driven experience designed for real life integration."
+        }
+      ]
+    },
+    {
+      "theme": "green",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\ud83c\udf1f",
+          "h1": "The Experience",
+          "subtitle": "Walk into a space where AI comes alive."
+        },
+        {
+          "type": "list",
+          "h2": "What You'll Experience",
+          "items": [
+            "Smart glasses that translate in real-time",
+            "Robot companions that know your name",
+            "Voice-controlled smart home demos",
+            "Personalized AI agent planning your week"
+          ]
+        }
+      ]
+    },
+    {
+      "theme": "red",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\ud83d\udcb3",
+          "h1": "The Membership",
+          "subtitle": "Choose your level of AI integration."
+        },
+        {
+          "type": "table",
+          "h2": "Membership Plans",
+          "rows": [
+            [
+              "Plan",
+              "Price",
+              "Features"
+            ],
+            [
+              "Explorer",
+              "Free",
+              "Basic AI chatbot"
+            ],
+            [
+              "Member",
+              "$50/month",
+              "Your own AI agent, curated deals, workshops"
+            ],
+            [
+              "Premium",
+              "$200/month",
+              "Full AI life integration"
+            ],
+            [
+              "VIP",
+              "$500/month",
+              "Dedicated concierge, custom automations"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "theme": "purple",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\ud83d\udd27",
+          "h1": "The Services",
+          "subtitle": "AI solutions tailored for you."
+        },
+        {
+          "type": "list",
+          "h2": "Our Offerings",
+          "items": [
+            "AI Life Audit - $200",
+            "Smart Home Setup - $500 to $2K",
+            "Personal AI Agent - $100/month",
+            "Business AI Package - $2K to $10K",
+            "Workshops - $50/session"
+          ]
+        }
+      ]
+    },
+    {
+      "theme": "orange",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\ud83c\udfe8",
+          "h1": "The Hotel Play",
+          "subtitle": "Imagine checking into an AI-powered hotel room."
+        },
+        {
+          "type": "body",
+          "h2": "Personalized Experience",
+          "body": "Voice-controlled everything. Personalized ambient music. <span class='highlight'>AI concierge</span> that knows your preferences."
+        },
+        {
+          "type": "quote",
+          "text": "Let us set it up for you.",
+          "attribution": "- AI Lifestyle Club"
+        }
+      ]
+    },
+    {
+      "theme": "teal",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\u23f3",
+          "h1": "Why Now?",
+          "subtitle": "AI is the future, and the time is now."
+        },
+        {
+          "type": "stat",
+          "label": "TOURISM POTENTIAL",
+          "value": "30M+",
+          "description": "tourists per year in Macau"
+        },
+        {
+          "type": "body",
+          "h2": "First Mover Advantage",
+          "body": "Everyone knows it's coming. Few know how to start."
+        }
+      ]
+    },
+    {
+      "theme": "gold",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\ud83d\udcc8",
+          "h1": "The Numbers",
+          "subtitle": "The market is booming!"
+        },
+        {
+          "type": "table",
+          "h2": "Market Projections",
+          "rows": [
+            [
+              "Market",
+              "Value"
+            ],
+            [
+              "Global AI market",
+              "$500B by 2027"
+            ],
+            [
+              "Smart home market",
+              "$338B by 2030"
+            ],
+            [
+              "AI wearables",
+              "$180B by 2028"
+            ],
+            [
+              "Membership revenue",
+              "Greater than one-time hardware sales"
+            ]
+          ]
+        },
+        {
+          "type": "body",
+          "h2": "Service Margins",
+          "body": "<span class='highlight-green'>80% margins</span> on services vs 20% on products."
+        }
+      ]
+    },
+    {
+      "theme": "dark",
+      "slides": [
+        {
+          "type": "title",
+          "emoji": "\ud83d\udd2e",
+          "h1": "The Vision",
+          "subtitle": "We sell an AI-powered life."
+        },
+        {
+          "type": "body",
+          "h2": "One Membership, One Community",
+          "body": "Your AI knows your calendar, your health, your home, your preferences. <br>It grows with you. It works for you. It IS your digital self."
+        },
+        {
+          "type": "title",
+          "emoji": "\ud83c\udf0d",
+          "h1": "Join the Future",
+          "subtitle": "AI Lifestyle Club opening 2026 in Macau."
+        },
+        {
+          "type": "quote",
+          "text": "Be a founding member.",
+          "attribution": "- AI Lifestyle Club"
+        }
+      ]
+    }
+  ]
+}

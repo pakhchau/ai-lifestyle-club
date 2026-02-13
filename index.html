@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Storybook AI</title>
+<script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+    background: #000;
+    color: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ═══════════ LOADING SCREEN ═══════════ */
+  #loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+  #loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .loader-emoji { font-size: 56px; animation: pulse-loader 1.5s ease-in-out infinite; }
+  .loader-title { font-size: 24px; font-weight: 800; margin-top: 16px; letter-spacing: -0.02em; }
+  .loader-sub { font-size: 14px; opacity: 0.4; margin-top: 8px; }
+
+  @keyframes pulse-loader {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.15); opacity: 0.7; }
+  }
+
+  /* ═══════════ DECK CONTAINER ═══════════ */
+  #deck {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  .column {
+    min-width: 100vw;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .column-inner {
+    width: 100%;
+    transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  /* ═══════════ SLIDE ═══════════ */
+  .slide {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .slide > * { position: relative; z-index: 1; }
+
+  /* ═══════════ THEMES ═══════════ */
+  .slide.theme-dark { background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%); }
+  .slide.theme-blue { background: linear-gradient(135deg, #0f3460 0%, #16213e 100%); }
+  .slide.theme-red { background: linear-gradient(135deg, #1a1a2e 0%, #e94560 100%); }
+  .slide.theme-green { background: linear-gradient(135deg, #0a3d2e 0%, #0f6e4e 100%); }
+  .slide.theme-purple { background: linear-gradient(135deg, #2d1b69 0%, #6b3fa0 100%); }
+  .slide.theme-orange { background: linear-gradient(135deg, #1a1a2e 0%, #e67e22 100%); }
+  .slide.theme-teal { background: linear-gradient(135deg, #0a2a3e 0%, #1abc9c 100%); }
+  .slide.theme-gold { background: linear-gradient(135deg, #1a1a0e 0%, #f39c12 100%); }
+
+  /* ═══════════ TYPOGRAPHY ═══════════ */
+  .slide h1 {
+    font-size: clamp(28px, 7vw, 56px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-align: center;
+    margin-bottom: 16px;
+    max-width: 700px;
+  }
+
+  .slide h2 {
+    font-size: clamp(22px, 5vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-align: center;
+    margin-bottom: 12px;
+    max-width: 650px;
+  }
+
+  .slide p, .slide .body {
+    font-size: clamp(14px, 3.5vw, 20px);
+    line-height: 1.6;
+    text-align: center;
+    max-width: 600px;
+    opacity: 0.9;
+  }
+
+  .slide .emoji-big {
+    font-size: clamp(48px, 12vw, 96px);
+    margin-bottom: 20px;
+  }
+
+  .slide .label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    margin-bottom: 12px;
+  }
+
+  .slide .stat {
+    font-size: clamp(40px, 10vw, 80px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin: 8px 0;
+  }
+
+  .slide .stat-label {
+    font-size: clamp(14px, 3vw, 18px);
+    opacity: 0.6;
+    margin-top: 4px;
+    text-align: center;
+    max-width: 500px;
+  }
+
+  .slide table {
+    border-collapse: collapse;
+    font-size: clamp(11px, 2.5vw, 16px);
+    width: 90%;
+    max-width: 500px;
+    margin: 16px 0;
+  }
+
+  .slide th, .slide td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+  }
+
+  .slide th {
+    font-weight: 700;
+    opacity: 0.7;
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .highlight { color: #e94560; font-weight: 700; }
+  .highlight-green { color: #2ecc71; font-weight: 700; }
+  .highlight-gold { color: #f1c40f; font-weight: 700; }
+
+  .slide .quote {
+    font-style: italic;
+    font-size: clamp(16px, 4vw, 26px);
+    line-height: 1.5;
+    max-width: 550px;
+    border-left: 3px solid rgba(255,255,255,0.3);
+    padding-left: 20px;
+    text-align: left;
+  }
+
+  .slide .quote-attribution {
+    margin-top: 12px;
+    font-size: clamp(12px, 2.5vw, 16px);
+    opacity: 0.5;
+    font-style: normal;
+  }
+
+  .slide ul.list-container {
+    list-style: none;
+    text-align: left;
+    max-width: 500px;
+    width: 90%;
+  }
+
+  .slide ul.list-container li {
+    font-size: clamp(14px, 3.5vw, 20px);
+    line-height: 1.5;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .slide ul.list-container li:last-child {
+    border-bottom: none;
+  }
+
+  /* ═══════════ PROGRESS INDICATORS ═══════════ */
+  #progress-h {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    z-index: 100;
+  }
+
+  #progress-h .dot {
+    width: 24px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.25);
+    transition: all 0.3s ease;
+  }
+
+  #progress-h .dot.active {
+    background: rgba(255,255,255,0.9);
+    width: 32px;
+  }
+
+  #progress-v {
+    position: fixed;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 100;
+    transition: opacity 0.3s ease;
+  }
+
+  #progress-v .dot {
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.25);
+    transition: all 0.3s ease;
+  }
+
+  #progress-v .dot.active {
+    background: rgba(255,255,255,0.9);
+    height: 24px;
+  }
+
+  /* ═══════════ NAV HINTS ═══════════ */
+  .nav-hint {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    opacity: 0.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: pulse-hint 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-hint {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.7; }
+  }
+
+  .nav-hint .arrow { font-size: 18px; }
+
+  /* ═══════════ FLOATING BUTTONS ═══════════ */
+  .floating-btns {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 150;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+
+  .floating-btns.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .fab {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+
+  .fab:hover { background: rgba(255,255,255,0.2); transform: scale(1.1); }
+  .fab:active { transform: scale(0.95); }
+
+  /* ═══════════ UPDATE INDICATOR ═══════════ */
+  #update-indicator {
+    position: fixed;
+    top: 32px;
+    right: 16px;
+    font-size: 10px;
+    opacity: 0;
+    color: rgba(255,255,255,0.35);
+    z-index: 100;
+    transition: opacity 0.3s ease;
+    letter-spacing: 0.03em;
+  }
+
+  #update-indicator.active { opacity: 1; }
+
+  /* ═══════════ TOAST ═══════════ */
+  #toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 300;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="loading-screen">
+  <div class="loader-emoji">📖</div>
+  <div class="loader-title">Storybook AI</div>
+  <div class="loader-sub">Loading deck…</div>
+</div>
+
+<div id="progress-h"></div>
+<div id="progress-v"></div>
+
+<div id="deck"></div>
+
+<div class="floating-btns" id="floating-btns">
+  <button class="fab" id="btn-refresh" title="Refresh">🔄</button>
+  <button class="fab" id="btn-share" title="Share">📤</button>
+</div>
+
+<div id="update-indicator"></div>
+<div id="toast"></div>
+
+<script>
+(function() {
+  // ═══════════════════════════════════════════════════
+  //  STATE
+  // ═══════════════════════════════════════════════════
+  const $deck = document.getElementById('deck');
+  const $progressH = document.getElementById('progress-h');
+  const $progressV = document.getElementById('progress-v');
+  const $loading = document.getElementById('loading-screen');
+  const $floatBtns = document.getElementById('floating-btns');
+  const $updateInd = document.getElementById('update-indicator');
+  const $toast = document.getElementById('toast');
+
+  let deckData = null;
+  let currentCol = 0;
+  let currentRows = [];
+  let colSlides = [];
+  let lastUpdatedAt = null;
+  let lastFetchTime = null;
+  let pollInterval = null;
+  let activeDeckId = null;
+
+  // ═══════════════════════════════════════════════════
+  //  DEMO DECK
+  // ═══════════════════════════════════════════════════
+  const DEMO_DECK = {
+    id: "demo",
+    title: "Storybook AI Demo",
+    created_at: "2026-02-12T00:00:00Z",
+    updated_at: "2026-02-12T00:00:00Z",
+    columns: [
+      {
+        theme: "dark",
+        slides: [
+          { type: "title", emoji: "📖", h1: "Welcome to Storybook AI", subtitle: "Turn any text into a beautiful swipeable deck" }
+        ]
+      },
+      {
+        theme: "blue",
+        slides: [
+          { type: "title", emoji: "🎨", h1: "Mobile-Native Design", subtitle: "Swipe → for topics, ↓ for depth" },
+          { type: "body", h2: "Instagram Stories × Keynote", body: "Each slide delivers <span class='highlight'>one powerful idea</span>.<br><br>No clutter. Just impact." }
+        ]
+      },
+      {
+        theme: "purple",
+        slides: [
+          { type: "title", emoji: "🤖", h1: "AI-Powered", subtitle: "Just paste your text and let the AI structure it" },
+          { type: "list", h2: "What It Does", items: ["✓ Analyzes your content", "✓ Identifies key themes", "✓ Creates visual hierarchy", "✓ Chooses optimal slide types", "✓ Applies beautiful themes"] }
+        ]
+      },
+      {
+        theme: "teal",
+        slides: [
+          { type: "title", emoji: "💬", h1: "Edit via Telegram", subtitle: "Chat-based iteration — no editors needed" },
+          { type: "body", h2: "How to Use", body: "1. Send your text to the bot<br><br>2. Get a live shareable link<br><br>3. Iterate via chat:<br>\"make slide 2 punchier\"<br>\"add stats\"<br>\"change theme to red\"" }
+        ]
+      },
+      {
+        theme: "gold",
+        slides: [
+          { type: "stat", label: "LIVE UPDATES", value: "3s", description: "Your deck refreshes in real-time as you edit via Telegram" },
+          { type: "quote", text: "The best presentations feel like stories. Storybook AI makes that automatic.", attribution: "✨" }
+        ]
+      }
+    ]
+  };
+
+  // ═══════════════════════════════════════════════════
+  //  RENDERING
+  // ═══════════════════════════════════════════════════
+  function renderDeck(data) {
+    $deck.innerHTML = '';
+    currentRows = [];
+    colSlides = [];
+
+    data.columns.forEach((column, colIdx) => {
+      const theme = column.theme || 'dark';
+      const colEl = document.createElement('div');
+      colEl.className = 'column';
+      colEl.dataset.col = colIdx;
+
+      const innerEl = document.createElement('div');
+      innerEl.className = 'column-inner';
+
+      column.slides.forEach((slide, slideIdx) => {
+        const slideEl = document.createElement('div');
+        slideEl.className = `slide theme-${theme}`;
+        slideEl.innerHTML = renderSlide(slide, colIdx, slideIdx, column.slides.length, data.columns.length);
+        innerEl.appendChild(slideEl);
+      });
+
+      colEl.appendChild(innerEl);
+      $deck.appendChild(colEl);
+      colSlides.push(column.slides.length);
+      currentRows.push(0);
+    });
+
+    // Clamp currentCol to valid range
+    if (currentCol >= colSlides.length) currentCol = colSlides.length - 1;
+    if (currentCol < 0) currentCol = 0;
+
+    updatePosition();
+  }
+
+  function renderSlide(slide, colIdx, slideIdx, totalInCol, totalCols) {
+    let html = '';
+    let hint = '';
+
+    if (slideIdx === 0) {
+      if (colIdx === 0) {
+        hint = '<div class="nav-hint"><span class="arrow">→</span> Swipe to begin</div>';
+      } else if (totalInCol > 1) {
+        hint = '<div class="nav-hint"><span class="arrow">↓</span> Scroll for details</div>';
+      }
+    }
+
+    switch (slide.type) {
+      case 'title':
+        html = `
+          ${slide.emoji ? `<div class="emoji-big">${slide.emoji}</div>` : ''}
+          <h1>${slide.h1 || ''}</h1>
+          ${slide.subtitle ? `<p>${slide.subtitle}</p>` : ''}
+          ${hint}
+        `;
+        break;
+
+      case 'stat':
+        html = `
+          ${slide.label ? `<div class="label">${slide.label}</div>` : ''}
+          <div class="stat">${slide.value || ''}</div>
+          ${slide.description ? `<div class="stat-label">${slide.description}</div>` : ''}
+        `;
+        break;
+
+      case 'quote':
+        html = `
+          <div class="quote">"${slide.text || ''}"</div>
+          ${slide.attribution ? `<div class="quote-attribution">— ${slide.attribution}</div>` : ''}
+        `;
+        break;
+
+      case 'body':
+        html = `
+          ${slide.h2 ? `<h2>${slide.h2}</h2>` : ''}
+          <p class="body">${slide.body || ''}</p>
+        `;
+        break;
+
+      case 'table':
+        if (slide.rows && slide.rows.length > 0) {
+          let t = '<table>';
+          t += '<tr>' + slide.rows[0].map(c => `<th>${c}</th>`).join('') + '</tr>';
+          for (let i = 1; i < slide.rows.length; i++) {
+            t += '<tr>' + slide.rows[i].map(c => `<td>${c}</td>`).join('') + '</tr>';
+          }
+          t += '</table>';
+          html = `${slide.h2 ? `<h2>${slide.h2}</h2>` : ''}${t}`;
+        }
+        break;
+
+      case 'list':
+        if (slide.items && slide.items.length > 0) {
+          html = `
+            ${slide.h2 ? `<h2>${slide.h2}</h2>` : ''}
+            <ul class="list-container">${slide.items.map(i => `<li>${i}</li>`).join('')}</ul>
+          `;
+        }
+        break;
+
+      default:
+        html = `<p>${JSON.stringify(slide)}</p>`;
+    }
+
+    return html;
+  }
+
+  // ═══════════════════════════════════════════════════
+  //  NAVIGATION (exact match to story-deck.html)
+  // ═══════════════════════════════════════════════════
+  function totalCols() { return colSlides.length; }
+  function slidesInCol(c) { return colSlides[c] || 1; }
+
+  function updatePosition() {
+    $deck.style.transform = `translateX(-${currentCol * 100}vw)`;
+
+    const columns = $deck.querySelectorAll('.column');
+    columns.forEach((col, i) => {
+      const inner = col.querySelector('.column-inner');
+      if (inner) inner.style.transform = `translateY(-${(currentRows[i] || 0) * 100}vh)`;
+    });
+    renderProgress();
+  }
+
+  function renderProgress() {
+    $progressH.innerHTML = '';
+    for (let i = 0; i < totalCols(); i++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (i === currentCol ? ' active' : '');
+      $progressH.appendChild(dot);
+    }
+
+    const n = slidesInCol(currentCol);
+    $progressV.innerHTML = '';
+    if (n > 1) {
+      $progressV.style.opacity = '1';
+      for (let i = 0; i < n; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot' + (i === currentRows[currentCol] ? ' active' : '');
+        $progressV.appendChild(dot);
+      }
+    } else {
+      $progressV.style.opacity = '0';
+    }
+  }
+
+  function goRight() {
+    if (currentRows[currentCol] > 0) { currentRows[currentCol] = 0; updatePosition(); return; }
+    if (currentCol < totalCols() - 1) { currentCol++; updatePosition(); }
+  }
+  function goLeft() {
+    if (currentRows[currentCol] > 0) { currentRows[currentCol] = 0; updatePosition(); return; }
+    if (currentCol > 0) { currentCol--; updatePosition(); }
+  }
+  function goDown() {
+    const max = slidesInCol(currentCol) - 1;
+    if (currentRows[currentCol] < max) { currentRows[currentCol]++; updatePosition(); }
+    else { goRight(); }
+  }
+  function goUp() {
+    if (currentRows[currentCol] > 0) { currentRows[currentCol]--; updatePosition(); }
+  }
+
+  // ── Touch ──
+  let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+  document.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const dt = Date.now() - touchStartTime;
+    if (dt > 500 || (Math.abs(dx) < 30 && Math.abs(dy) < 30)) return;
+    if (Math.abs(dx) > Math.abs(dy)) { dx < -30 ? goRight() : goLeft(); }
+    else { dy < -30 ? goDown() : goUp(); }
+  }, { passive: true });
+
+  // ── Keyboard ──
+  document.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'ArrowRight': case 'l': goRight(); break;
+      case 'ArrowLeft': case 'h': goLeft(); break;
+      case 'ArrowDown': case 'j': case ' ': goDown(); e.preventDefault(); break;
+      case 'ArrowUp': case 'k': goUp(); e.preventDefault(); break;
+    }
+  });
+
+  // ── Mouse wheel ──
+  let wheelTimeout;
+  document.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    clearTimeout(wheelTimeout);
+    wheelTimeout = setTimeout(() => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 10) {
+        e.deltaX > 0 ? goRight() : goLeft();
+      } else if (Math.abs(e.deltaY) > 10) {
+        e.deltaY > 0 ? goDown() : goUp();
+      }
+    }, 50);
+  }, { passive: false });
+
+  // ── Click zones ──
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.floating-btns')) return;
+    const x = e.clientX / window.innerWidth;
+    if (x < 0.25) goLeft();
+    else if (x > 0.75) goRight();
+  });
+
+  // ═══════════════════════════════════════════════════
+  //  DECK FETCHING & POLLING
+  // ═══════════════════════════════════════════════════
+  async function fetchDeck(deckId) {
+    // Try relative path first (same-origin served by gateway or public dir)
+    const urls = [
+      `/decks/${deckId}.json`,
+      `http://localhost:18793/decks/${deckId}.json`
+    ];
+
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.columns && Array.isArray(data.columns)) return data;
+        }
+      } catch (e) { /* try next */ }
+    }
+
+    throw new Error(`Deck "${deckId}" not found`);
+  }
+
+  async function loadDeck(deckId) {
+    try {
+      const data = await fetchDeck(deckId);
+      deckData = data;
+      lastUpdatedAt = data.updated_at;
+      lastFetchTime = Date.now();
+      renderDeck(data);
+      document.title = data.title ? `${data.title} — Storybook AI` : 'Storybook AI';
+      hideLoading();
+      showControls();
+      return true;
+    } catch (e) {
+      console.error('Failed to load deck:', e);
+      return false;
+    }
+  }
+
+  async function pollForUpdates() {
+    if (!activeDeckId || activeDeckId === 'demo') return;
+    try {
+      const data = await fetchDeck(activeDeckId);
+      if (data.updated_at && data.updated_at !== lastUpdatedAt) {
+        lastUpdatedAt = data.updated_at;
+        lastFetchTime = Date.now();
+        deckData = data;
+
+        // Preserve current navigation position
+        const savedCol = currentCol;
+        const savedRows = [...currentRows];
+        renderDeck(data);
+        currentCol = Math.min(savedCol, colSlides.length - 1);
+        currentRows = savedRows.map((r, i) => Math.min(r, (colSlides[i] || 1) - 1));
+        updatePosition();
+
+        showToast('✨ Deck updated');
+      }
+    } catch (e) { /* silent fail on poll */ }
+  }
+
+  function startPolling(deckId) {
+    activeDeckId = deckId;
+    if (pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(pollForUpdates, 3000);
+  }
+
+  // Update time indicator
+  setInterval(() => {
+    if (!lastFetchTime || !activeDeckId) return;
+    const ago = Math.round((Date.now() - lastFetchTime) / 1000);
+    $updateInd.textContent = ago < 5 ? 'Live' : `Updated ${ago}s ago`;
+    $updateInd.className = 'active';
+  }, 1000);
+
+  // ═══════════════════════════════════════════════════
+  //  UI HELPERS
+  // ═══════════════════════════════════════════════════
+  function hideLoading() {
+    $loading.classList.add('hidden');
+  }
+
+  function showControls() {
+    $floatBtns.classList.add('active');
+  }
+
+  function showToast(msg) {
+    $toast.textContent = msg;
+    $toast.classList.add('show');
+    setTimeout(() => $toast.classList.remove('show'), 2500);
+  }
+
+  // ═══════════════════════════════════════════════════
+  //  FLOATING BUTTONS
+  // ═══════════════════════════════════════════════════
+  document.getElementById('btn-refresh').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (activeDeckId) {
+      loadDeck(activeDeckId);
+      showToast('🔄 Refreshed');
+    }
+  });
+
+  document.getElementById('btn-share').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!deckData) return;
+
+    try {
+      const json = JSON.stringify(deckData);
+      const compressed = pako.deflate(new TextEncoder().encode(json));
+      const b64 = btoa(String.fromCharCode(...compressed));
+      const url = window.location.origin + window.location.pathname + '#data=' + encodeURIComponent(b64);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('✅ Share link copied!')).catch(() => fallbackCopy(url));
+      } else {
+        fallbackCopy(url);
+      }
+    } catch (err) {
+      console.error('Share failed:', err);
+      showToast('❌ Share failed — deck may be too large');
+    }
+  });
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('✅ Share link copied!'); }
+    catch { showToast('❌ Could not copy link'); }
+    document.body.removeChild(ta);
+  }
+
+  // ═══════════════════════════════════════════════════
+  //  INIT — Route based on URL params & hash
+  // ═══════════════════════════════════════════════════
+  async function init() {
+    const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash.slice(1);
+
+    // 1. ?deck=ID → fetch from server + poll
+    const deckId = params.get('deck');
+    if (deckId) {
+      const ok = await loadDeck(deckId);
+      if (ok) {
+        startPolling(deckId);
+        return;
+      }
+      // Fall through to show error as loading screen stays
+      document.querySelector('.loader-sub').textContent = `Deck "${deckId}" not found`;
+      document.querySelector('.loader-emoji').textContent = '❌';
+      return;
+    }
+
+    // 2. #demo → load demo deck
+    if (hash === 'demo') {
+      deckData = DEMO_DECK;
+      renderDeck(deckData);
+      document.title = 'Storybook AI — Demo';
+      hideLoading();
+      showControls();
+      return;
+    }
+
+    // 3. #data=<base64 gzip json> → self-contained
+    if (hash.startsWith('data=')) {
+      try {
+        const b64 = decodeURIComponent(hash.slice(5));
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const decompressed = pako.inflate(bytes);
+        const json = new TextDecoder().decode(decompressed);
+        const data = JSON.parse(json);
+
+        if (data.columns && Array.isArray(data.columns)) {
+          deckData = data;
+          renderDeck(data);
+          document.title = data.title ? `${data.title} — Storybook AI` : 'Storybook AI';
+          hideLoading();
+          showControls();
+          return;
+        }
+      } catch (err) {
+        console.error('Failed to load from hash:', err);
+      }
+    }
+
+    // 4. No deck specified → show demo
+    deckData = DEMO_DECK;
+    renderDeck(deckData);
+    document.title = 'Storybook AI — Demo';
+    hideLoading();
+    showControls();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
